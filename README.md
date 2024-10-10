@@ -12,7 +12,7 @@ Please refer to the assignment PDF for instructions regarding the assignment sco
 
 ### Environment Setup
 
-If not already done, please follow the [First Tutorial](https://www.trace.ethz.ch/teaching/CVAIAC2024/exercises/Exercise_01-intro_to_slurm_ac_course.pdf) to setup your environment.
+If not already done, please follow the [First Tutorial](https://www.trace.ethz.ch/teaching/CVAIAC2024/exercises/Exercise_03-intro_to_slurm.pdf) to setup your environment.
 To setup the specific environemnt for this exercise you should run (from the root of the project folder and in an interactive session with a GPU):
 ```shell script
 conda activate py39
