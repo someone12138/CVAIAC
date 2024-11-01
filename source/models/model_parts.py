@@ -129,13 +129,13 @@ class DecoderDeeplabV3p(torch.nn.Module):
 
         self.conv1 = torch.nn.Sequential(
             torch.nn.Conv2d(skip_4x_ch, 48, 1),
-            torch.nn.BatchNorm2d(bottleneck_ch),
+            torch.nn.BatchNorm2d(48),
             torch.nn.ReLU(),
         )
 
         self.conv2 = torch.nn.Sequential(
             torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3),
-            torch.nn.BatchNorm2d(bottleneck_ch),
+            torch.nn.BatchNorm2d(num_out_ch),
             torch.nn.ReLU(),
         )
         
@@ -192,7 +192,7 @@ class ASPP(torch.nn.Module):
     def __init__(self, in_channels, out_channels, rates=(3, 6, 9)):
         super().__init__()
         # NOTE: Implement ASPP properly instead of the following
-        self.conv_out = ASPPpart(in_channels, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        self.conv_out = ASPPpart(in_channels, in_channels, kernel_size=1, stride=1, padding=0, dilation=1)
 
         self.aspp_block1 = ASPPpart(in_channels, in_channels, kernel_size=3, stride=1, padding=rates[0], dilation=rates[0])
         self.aspp_block2 = ASPPpart(in_channels, in_channels, kernel_size=3, stride=1, padding=rates[1], dilation=rates[1])
