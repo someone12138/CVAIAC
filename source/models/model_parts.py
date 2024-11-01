@@ -127,11 +127,18 @@ class DecoderDeeplabV3p(torch.nn.Module):
         # TODO: Implement a proper decoder with skip connections instead of the following
         # self.features_to_predictions = torch.nn.Conv2d(bottleneck_ch, num_out_ch, kernel_size=1, stride=1)
 
-        self.bottleneck = torch.nn.sequence(
-            torch.nn.Conv2d(in_channels, bottleneck_ch, kernel_size, stride, padding, dilation, bias=False),
-            torch.nn.BatchNorm2d(out_channels),
+        self.conv1 = torch.nn.Sequential(
+            torch.nn.Conv2d(skip_4x_ch, 48, 1),
+            torch.nn.BatchNorm2d(bottleneck_ch),
             torch.nn.ReLU(),
         )
+
+        self.conv2 = torch.nn.Sequential(
+            torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3),
+            torch.nn.BatchNorm2d(bottleneck_ch),
+            torch.nn.ReLU(),
+        )
+        
 
 
     def forward(self, features_bottleneck, features_skip_4x):
@@ -147,7 +154,10 @@ class DecoderDeeplabV3p(torch.nn.Module):
         #     features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=False
         # )
         # predictions_4x = self.features_to_predictions(features_4x)
-
+        x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=False)
+        x2 = self.conv1(features_skip_4x)
+        features_4x = torch.cat((x1, x2), dim=1)
+        predictions_4x = self.conv2(features_4x)
 
         return predictions_4x, features_4x
 
@@ -190,6 +200,7 @@ class ASPP(torch.nn.Module):
         
         self.image_pool = ImagePool(in_channels, in_channels)
         
+        # TODO: see if the bottle neck layer needs ReLU
         self.bottle_neck = ASPPpart(in_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
 
     def forward(self, x):
