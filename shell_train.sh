@@ -44,7 +44,8 @@ python -m source.scripts.train \
   --workers ${SLURM_CPUS_PER_TASK} \
   --workers_validation ${SLURM_CPUS_PER_TASK} \
   --batch_size_validation 16 \
-  --optimizer_float_16 no
+  --optimizer_float_16 no \
+  --pretrained True \
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 
