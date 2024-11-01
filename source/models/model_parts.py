@@ -70,7 +70,7 @@ class Encoder(torch.nn.Module):
                 name, BasicBlockWithDilation, _basic_block_layers[name], pretrained, progress, **encoder_kwargs
             )
 
-        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, False, False))
+        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, False, True))
         assert len(replace_stride_with_dilation) == 3
         if replace_stride_with_dilation[0]:
             model.layer2[0].conv2.padding = (2, 2)
@@ -152,16 +152,46 @@ class ASPPpart(torch.nn.Sequential):
         )
 
 
+
+class ImagePool(torch.nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super(ImagePool, self).__init__()
+        self.pool_conv = nn.Sequential(
+            # Global Average Pool
+            nn.AdaptiveAvgPool2d(1),
+            # 1x1 Convolution
+            ASPPpart(in_channels, out_channels, kernel_size=1, stride=1, padding=0, dilation=1),   
+        )
+    def forward(self, x): 
+        pooled = self.pool_conv(x)
+        # bilinearly  upsample feature to desired dimension x.shape:(_, _, h, w)
+        upsampled = F.interpolate(pooled, size=x.size()[2:], mode='bilinear', align_corners=False)
+        return upsampled
+        
+
 class ASPP(torch.nn.Module):
     def __init__(self, in_channels, out_channels, rates=(3, 6, 9)):
         super().__init__()
-        # TODO: Implement ASPP properly instead of the following
+        # NOTE: Implement ASPP properly instead of the following
         self.conv_out = ASPPpart(in_channels, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
 
+        self.aspp_block1 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[0], dilation=rates[0])
+        self.aspp_block2 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[1], dilation=rates[1])
+        self.aspp_block3 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[2], dilation=rates[2])
+        
+        self.image_pool = ImagePool(in_channels, out_channels)
+
     def forward(self, x):
-        # TODO: Implement ASPP properly instead of the following
-        out = self.conv_out(x)
+        # NOTE: Implement ASPP properly instead of the following
+        x1 = self.conv_out(x)
+        x2 = self.aspp_block1(x)
+        x3 = self.aspp_block2(x)
+        x4 = self.aspp_block3(x)
+        x5 = self.image_pool(x)
+
+        out = torch.cat((x1, x2, x3, x4, x5), dim=1)
         return out
+
 
 
 class MLP(torch.nn.Module):
