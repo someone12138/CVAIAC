@@ -32,8 +32,39 @@ class SILogLoss(torch.nn.Module):
             target = target.squeeze(1)
         
 
+        ## first implementation:
+        # prediction = input.flatten()
+        # groundtruth = target.flatten()
+
+        # log_difference = torch.log(groundtruth.clamp(min=self.eps)) - torch.log(prediction.clamp(min=self.eps))
+
+        # valid_pixel_mask = (groundtruth > self.eps) & (~torch.isnan(log_difference))
+
+        # log_difference[~valid_pixel_mask] = 0.0
+
+        # variance = (torch.square(log_difference).sum() / valid_pixel_mask.sum()).clamp(min=self.eps)
+        # expected_value = (log_difference.sum() / valid_pixel_mask.sum()).clamp(min=self.eps)
+
+        # loss = torch.sqrt(variance - self.gamma * torch.square(expected_value))
+
         # TODO: Implement a proper silog loss and taking into consideration
         # the invalid pixels (target is 0).
-        loss = (input - target).abs().sum()
+        # loss = (input - target).abs().sum()
+        prediction = input.flatten(1)
+        groundtruth = target.flatten(1)
 
-        return loss
+        log_difference = torch.log(groundtruth.clamp(min=self.eps)) - torch.log(prediction.clamp(min=self.eps))
+
+        valid_pixel_mask = (groundtruth > self.eps).detach() & (~torch.isnan(log_difference))
+
+        log_difference[~valid_pixel_mask] = 0.0
+
+        num_samples = valid_pixel_mask.sum(dim=1).clamp(min=self.eps)
+
+        expected_value = log_difference.sum(dim=1) / num_samples
+
+        variance = torch.square(log_difference - expected_value.unsqueeze(1) * valid_pixel_mask).sum(dim=1) / num_samples
+
+        loss = torch.sqrt((variance.clamp(min=0.0) + self.gamma * torch.square(expected_value)).clamp(min=0.0))
+
+        return loss.mean()
