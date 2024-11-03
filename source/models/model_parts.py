@@ -201,7 +201,7 @@ class ASPP(torch.nn.Module):
         self.image_pool = ImagePool(in_channels, out_channels)
         
         # TODO: see if the bottle neck layer needs ReLU
-        self.bottle_neck = ASPPpart(in_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        self.bottle_neck = ASPPpart(out_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
 
     def forward(self, x):
         # NOTE: Implement ASPP properly instead of the following
