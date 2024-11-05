@@ -18,10 +18,19 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
 
         ch_out_encoder_bottleneck, ch_out_encoder_4x = get_encoder_channel_counts(cfg.model_encoder_name)
 
-        aspps = {}
-        decoders = {}
+        # Note: Implement aspps and decoders for each task as a ModuleDict.
+        ch_out_semantics, ch_out_depth = outputs_desc['semseg'], outputs_desc['depth'] # should we import MOD_SEMSEG and MOD_DEPTH from source.datasets.definitions.py?
 
-        # TODO: Implement aspps and decoders for each task as a ModuleDict.
+        self.aspps = torch.nn.ModuleDict({
+            "semseg": ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18)),
+            "depth": ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18))
+        })
+
+        self.decoders = torch.nn.ModuleDict({
+            "semseg": DecoderDeeplabV3p(256, ch_out_encoder_4x, ch_out_semantics),
+            "depth": DecoderDeeplabV3p(256, ch_out_encoder_4x, ch_out_depth)
+        })
+
 
     def forward(self, x):
         input_resolution = (x.shape[2], x.shape[3])
@@ -34,7 +43,17 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
 
         out = {}
 
-        # TODO: implement the forward pass for each task as in the previous exercise.
+        # Note: implement the forward pass for each task as in the previous exercise.
         # However, now task's aspp and decoder need to be forwarded separately.
-        
+
+        for task in self.outputs_desc.keys():
+            task_features = self.aspps[task](features_lowest)
+            predictions_4x, _ = self.decoders[task](task_features, features[4])
+            predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=True)
+
+            if task == "depth":
+                out[task] = predictions_1x.exp().clamp(0.1, 300.0)
+            else:
+                out[task] = predictions_1x
+
         return out
