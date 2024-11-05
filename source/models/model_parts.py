@@ -194,14 +194,14 @@ class ASPP(torch.nn.Module):
         # NOTE: Implement ASPP properly instead of the following
         self.conv_out = ASPPpart(in_channels, in_channels, kernel_size=1, stride=1, padding=0, dilation=1)
 
-        self.aspp_block1 = ASPPpart(in_channels, in_channels, kernel_size=3, stride=1, padding=rates[0], dilation=rates[0])
-        self.aspp_block2 = ASPPpart(in_channels, in_channels, kernel_size=3, stride=1, padding=rates[1], dilation=rates[1])
-        self.aspp_block3 = ASPPpart(in_channels, in_channels, kernel_size=3, stride=1, padding=rates[2], dilation=rates[2])
+        self.aspp_block1 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[0], dilation=rates[0])
+        self.aspp_block2 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[1], dilation=rates[1])
+        self.aspp_block3 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[2], dilation=rates[2])
         
-        self.image_pool = ImagePool(in_channels, in_channels)
+        self.image_pool = ImagePool(in_channels, out_channels)
         
         # TODO: see if the bottle neck layer needs ReLU
-        self.bottle_neck = ASPPpart(in_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        self.bottle_neck = ASPPpart(out_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
 
     def forward(self, x):
         # NOTE: Implement ASPP properly instead of the following
