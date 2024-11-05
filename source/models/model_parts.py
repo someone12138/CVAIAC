@@ -128,18 +128,20 @@ class DecoderDeeplabV3p(torch.nn.Module):
         # self.features_to_predictions = torch.nn.Conv2d(bottleneck_ch, num_out_ch, kernel_size=1, stride=1)
 
         self.conv1 = torch.nn.Sequential(
-            torch.nn.Conv2d(skip_4x_ch, 48, 1),
+            torch.nn.Conv2d(skip_4x_ch, 48, 1, bias=False),
             torch.nn.BatchNorm2d(48),
             torch.nn.ReLU(),
         )
 
         self.conv2 = torch.nn.Sequential(
-            torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3),
+            torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
+            torch.nn.BatchNorm2d(num_out_ch),
+            torch.nn.ReLU(),
+            torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
             torch.nn.BatchNorm2d(num_out_ch),
             torch.nn.ReLU(),
         )
         
-
 
     def forward(self, features_bottleneck, features_skip_4x):
         """
@@ -154,7 +156,7 @@ class DecoderDeeplabV3p(torch.nn.Module):
         #     features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=False
         # )
         # predictions_4x = self.features_to_predictions(features_4x)
-        x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=False)
+        x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
         x2 = self.conv1(features_skip_4x)
         features_4x = torch.cat((x1, x2), dim=1)
         predictions_4x = self.conv2(features_4x)
@@ -170,21 +172,24 @@ class ASPPpart(torch.nn.Sequential):
             torch.nn.ReLU(),
         )
 
-
-
 class ImagePool(torch.nn.Module):
     def __init__(self, in_channels, out_channels):
         super(ImagePool, self).__init__()
-        self.pool_conv = nn.Sequential(
+
+        self.pool_conv = torch.nn.Sequential(
             # Global Average Pool
-            nn.AdaptiveAvgPool2d(1),
-            # 1x1 Convolution
-            ASPPpart(in_channels, out_channels, kernel_size=1, stride=1, padding=0, dilation=1),   
-        )
+            torch.nn.AdaptiveAvgPool2d(1),
+            
+            # 1x1 Convolution  
+            torch.nn.Conv2d(in_channels, out_channels, 1, bias=False),
+            torch.nn.BatchNorm2d(out_channels),
+            torch.nn.ReLU()
+            )
+        
     def forward(self, x): 
-        pooled = self.pool_conv(x)
+        feature = self.pool_conv(x)
         # bilinearly  upsample feature to desired dimension x.shape:(_, _, h, w)
-        upsampled = F.interpolate(pooled, size=x.size()[2:], mode='bilinear', align_corners=False)
+        upsampled = F.interpolate(feature, size=x.size()[2:], mode='bilinear', align_corners=True)
         return upsampled
         
 
@@ -192,7 +197,12 @@ class ASPP(torch.nn.Module):
     def __init__(self, in_channels, out_channels, rates=(3, 6, 9)):
         super().__init__()
         # NOTE: Implement ASPP properly instead of the following
-        self.conv_out = ASPPpart(in_channels, in_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        # self.conv_out = ASPPpart(in_channels, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        self.conv_out = torch.nn.Sequential(
+            torch.nn.Conv2d(in_channels, out_channels, 1, bias=False), 
+            torch.nn.BatchNorm2d(out_channels),
+            torch.nn.ReLU()
+            )
 
         self.aspp_block1 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[0], dilation=rates[0])
         self.aspp_block2 = ASPPpart(in_channels, out_channels, kernel_size=3, stride=1, padding=rates[1], dilation=rates[1])
@@ -200,8 +210,12 @@ class ASPP(torch.nn.Module):
         
         self.image_pool = ImagePool(in_channels, out_channels)
         
-        # TODO: see if the bottle neck layer needs ReLU
-        self.bottle_neck = ASPPpart(out_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        # self.bottle_neck = ASPPpart(out_channels*5, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
+        self.bottle_neck = nn.Sequential(
+            torch.nn.Conv2d(out_channels * 5, out_channels, 1, bias=False),
+            torch.nn.BatchNorm2d(out_channels),
+            torch.nn.ReLU(),
+            )
 
     def forward(self, x):
         # NOTE: Implement ASPP properly instead of the following
@@ -211,7 +225,7 @@ class ASPP(torch.nn.Module):
         x4 = self.aspp_block3(x)
         x5 = self.image_pool(x)
 
-        x6 = torch.cat((x1, x2, x3, x4, x5), dim=1)
+        x6 = torch.cat([x1, x2, x3, x4, x5], dim=1)
         out = self.bottle_neck(x6)
 
         return out
