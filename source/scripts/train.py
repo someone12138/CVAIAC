@@ -13,6 +13,18 @@ from source.experiments import *
 from source.utils.rules import check_all_rules, pack_submission
 from source.utils.config import command_line_parser
 
+import pdb
+
+def inspect_model_layers(model, input_tensor):
+    x = input_tensor
+    for i, layer in enumerate(model.children()):
+        try:
+            x = layer(x)
+            print(f"Layer {i} ({layer.__class__.__name__}) output shape: {x.shape}")
+        except Exception as e:
+            print(f"Error in layer {i} ({layer.__class__.__name__}): {e}")
+            break  # 停止在出错的层
+
 
 def main():
     cfg = command_line_parser()
@@ -26,7 +38,12 @@ def main():
     # Resolve name task
     experiment_name = "Experiment" + "".join(sorted([s.capitalize() for s in cfg.tasks]))
     model = eval(experiment_name)(cfg)
+    pdb.set_trace()
+    # 假设 input_tensor 是你的模型输入
+    input_tensor = torch.randn(1, 3, 224, 224)  # 根据实际模型的输入形状调整
+    inspect_model_layers(model, input_tensor)
 
+    pdb.set_trace()
     timestamp = datetime.now().strftime('%m%d-%H%M')
     run_name = f'T{TEAM_ID:02d}_{timestamp}_{cfg.name}_{str(uuid.uuid4())[:5]}'
 
