@@ -297,6 +297,8 @@ class SelfAttention(torch.nn.Module):
         # to be consistent with the shapes of the query
         # Remember to rearrange the output tensor such that the output shape is B N C again
 
+        x = self.norm(x)
+
         # 1 projection
         q = self.query(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
         k = self.key(x).view(B, N, H, C // H).transpose(1, 2)    # (B, H, N, C // H)

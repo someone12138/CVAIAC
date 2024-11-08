@@ -70,7 +70,7 @@ class ModelAdaptiveDepth(torch.nn.Module):
 
         # 4. compute the probabilities
         # similarity = torch.einsum("bcij,bnc->bnij", queries, self.latents.repeat(B, 1, 1))
-        similarity = torch.einsum("bcij,bnc->bnij", queries, latents)    # dot product (B, num_bins, H, W)
+        similarity = torch.einsum("bcij,bnc->bnij", queries, latents)    # dot product (B, C, H, W) (B, num_bins, C)
         
         # predictions_4x = (F.softmax(similarity, dim=1) * self.depth_values.repeat(B, 1, 1, 1)).sum(dim=1, keepdim=True)
         predictions_4x = (F.softmax(similarity, dim=1) * depths[:, :, None, None]).sum(dim=1, keepdim=True)
