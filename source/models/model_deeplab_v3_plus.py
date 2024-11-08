@@ -39,7 +39,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
 
         predictions_4x, _ = self.decoder(features_tasks, features[4])
 
-        predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=False)
+        predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=True)
 
         out = {}
         offset = 0

@@ -8,9 +8,9 @@ cd $SCRIPT_DIR
 source /home/lishuh/miniconda3/etc/profile.d/conda.sh
 conda activate py39
 
-export DATA=/work/scratch/lishuh/data/miniscapes.tar
-export TMPDIR=/scratch/${USER}/data
-export SAVEDIR=/work/scratch/lishuh/data/ex1_submission
+export DATA=/home/lishuh/cvaiac/data/miniscapes.tar
+export TMPDIR=/home/lishuh/cvaiac/data
+export SAVEDIR=/home/lishuh/cvaiac/data/ex1_submission
 
 # setup weights and biases
 export WANDB_API_KEY=$(cat "wandb.key")
@@ -19,10 +19,15 @@ export WANDB_CACHE_DIR=${TMPDIR}
 export WANDB_CONFIG_DIR=${TMPDIR}
 
 # Extract dataset (do not change this)
-echo "Extract miniscapes"
+echo "Extract miniscapes" 
 mkdir -p ${TMPDIR}
 mkdir -p ${SAVEDIR}
-tar -xf ${DATA} -C ${TMPDIR}
+if [ ! -d "${TMPDIR}/miniscapes" ]; then
+  echo "Extract miniscapes"
+  tar -xf ${DATA} -C ${TMPDIR}
+else
+  echo "miniscapes dataset already extracted"
+fi
 
 # BEGIN YOUR CHANGES HERE
 export TEAM_ID=17

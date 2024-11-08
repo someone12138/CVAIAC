@@ -14,16 +14,18 @@ from source.utils.rules import check_all_rules, pack_submission
 from source.utils.config import command_line_parser
 
 import pdb
+from torch.utils.tensorboard import SummaryWriter
+from torchsummary import summary
 
-def inspect_model_layers(model, input_tensor):
-    x = input_tensor
-    for i, layer in enumerate(model.children()):
-        try:
-            x = layer(x)
-            print(f"Layer {i} ({layer.__class__.__name__}) output shape: {x.shape}")
-        except Exception as e:
-            print(f"Error in layer {i} ({layer.__class__.__name__}): {e}")
-            break  # 停止在出错的层
+# def inspect_model_layers(model, input_tensor):
+#     x = input_tensor
+#     for i, layer in enumerate(model.children()):
+#         try:
+#             x = layer(x)
+#             print(f"Layer {i} ({layer.__class__.__name__}) output shape: {x.shape}")
+#         except Exception as e:
+#             print(f"Error in layer {i} ({layer.__class__.__name__}): {e}")
+#             break  # st
 
 
 def main():
@@ -38,12 +40,28 @@ def main():
     # Resolve name task
     experiment_name = "Experiment" + "".join(sorted([s.capitalize() for s in cfg.tasks]))
     model = eval(experiment_name)(cfg)
-    pdb.set_trace()
-    # 假设 input_tensor 是你的模型输入
-    input_tensor = torch.randn(1, 3, 224, 224)  # 根据实际模型的输入形状调整
-    inspect_model_layers(model, input_tensor)
 
-    pdb.set_trace()
+    # assume input_tensor is the input of model
+    # input_tensor = torch.randn(1, 3, 224, 224) 
+    # inspect_model_layers(model, input_tensor)
+    # pdb.set_trace()
+
+    # dummy_input = torch.randn(16, 3, 256, 256)
+    # pdb.set_trace()
+    # Tensorboard
+    # traced_model = torch.jit.trace(model.net, dummy_input)
+    # writer = SummaryWriter("logs/fit")
+    # writer.add_graph(traced_model, dummy_input)
+    
+    # ONNX
+    # torch.onnx.export(model.net, dummy_input, "model.onnx", opset_version=11)
+
+    # TorchSummary
+    # model.net = model.net.to(torch.device('cuda'))
+    # summary(model.net, (3, 256, 256), device='cuda')
+    # pdb.set_trace()
+
+
     timestamp = datetime.now().strftime('%m%d-%H%M')
     run_name = f'T{TEAM_ID:02d}_{timestamp}_{cfg.name}_{str(uuid.uuid4())[:5]}'
 
@@ -91,6 +109,7 @@ def main():
         # log_every_n_steps=10,
     )
 
+    # pdb.set_trace()
     if not cfg.prepare_submission:
         trainer.fit(model)
 

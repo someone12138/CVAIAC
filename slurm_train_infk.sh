@@ -12,9 +12,9 @@ source /home/lishuh/miniconda3/etc/profile.d/conda.sh
 conda activate py39
 
 # Add environ var
-export DATA=/work/scratch/lishuh/data/miniscapes.tar
-export TMPDIR=/scratch/${USER}/data
-export SAVEDIR=/work/scratch/lishuh/data/ex1_submission
+export DATA=/home/lishuh/cvaiac/data/miniscapes.tar
+export TMPDIR=/home/lishuh/cvaiac/data
+export SAVEDIR=/home/lishuh/cvaiac/data/ex1_submission
 
 # setup weights and biases
 export WANDB_API_KEY=$(cat "wandb.key")

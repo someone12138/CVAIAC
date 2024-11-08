@@ -263,6 +263,14 @@ class SelfAttention(torch.nn.Module):
 
         # TODO: Implement self attention, you need a projection
         # and the normalization layer
+         
+        # projection layer
+        self.query = nn.Linear(dim, dim)  # (D, D), can modified to (D, C). D for input channels. C for common channels of attention layers
+        self.key = nn.Linear(dim, dim)
+        self.value = nn.Linear(dim, dim) 
+
+        # layernorm
+        self.norm = nn.LayerNorm(dim)
         
     def forward(self, x, pos_embed):
         """
@@ -272,6 +280,8 @@ class SelfAttention(torch.nn.Module):
         :return: tensor processed with output shape same as input
         """
         B, N, C = x.shape
+        H = self.num_heads
+
 
         # TODO: Implement self attention, you need:
         # 1. obtain query, key, value
@@ -286,7 +296,24 @@ class SelfAttention(torch.nn.Module):
         # Remember that also the positional embedding needs to follow a similar rearrangement
         # to be consistent with the shapes of the query
         # Remember to rearrange the output tensor such that the output shape is B N C again
-        x = self.out(x)
+
+        # 1 projection
+        q = self.query(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
+        k = self.key(x).view(B, N, H, C // H).transpose(1, 2)    # (B, H, N, C // H)
+        v = self.value(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
+
+        # 2 position embed
+        if pos_embed is not None:
+            q += pos_embed.view(B, N, H, C // H).transpose(1, 2)
+
+        # 3 compute similarity
+        attn = (q @ k.transpose(-2, -1)) / self.temperature  # scale product  (B, H, N, N)
+        attn = attn.softmax(dim=-1)
+        attn = self.dropout(attn)
+
+        # 4 weighted sum
+        out = (attn @ v).transpose(1, 2).contiguous().view(B, N, C)
+        x = self.out(out)
         return x
 
 

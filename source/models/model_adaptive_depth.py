@@ -24,10 +24,15 @@ class ModelAdaptiveDepth(torch.nn.Module):
 
         self.conv3x3 = nn.Conv2d(256, 256, kernel_size=3, stride=1, padding=1)
 
-
+        # Ignore this part
         self.latents = nn.Parameter(torch.randn(1, cfg.num_bins, 256), requires_grad=True)
         depth_values = torch.linspace(0.1, 100.0, cfg.num_bins).view(1, cfg.num_bins, 1, 1)
         self.depth_values = nn.Parameter(depth_values, requires_grad=False)
+
+        # NOTE: Implemented parts
+        self.latents_extractor = LatentsExtractor(num_latents=cfg.num_bins)
+        self.transformer = nn.ModuleList([TransformerBlock(dim=256, num_heads=cfg.num_heads, expansion=cfg.expansion) for _ in range(cfg.num_transformer_layers)])
+        self.depth_projection = nn.Linear(256, 1)
 
     def forward(self, x):
         B, _, H, W = x.shape
@@ -52,8 +57,23 @@ class ModelAdaptiveDepth(torch.nn.Module):
         #    the bins: softmax of the dot product between queries and latents
         # The predefined depth_values and latents, will become learnable and 
         # determined by the specific input
-        similarity = torch.einsum("bcij,bnc->bnij", queries, self.latents.repeat(B, 1, 1))
-        predictions_4x = (F.softmax(similarity, dim=1) * self.depth_values.repeat(B, 1, 1, 1)).sum(dim=1, keepdim=True)
+
+        # 1. Latent Extract
+        latents = self.latents_extractor(features_4x)    # (B, num_bins, C)
+
+        # 2. Transformer Blocks
+        for layer in self.transformer:
+            latents = layer(latents)
+        
+        # 3. Project to Scalar
+        depths = self.depth_projection(latents).squeeze(-1)  # (B, num_bins)
+
+        # 4. compute the probabilities
+        # similarity = torch.einsum("bcij,bnc->bnij", queries, self.latents.repeat(B, 1, 1))
+        similarity = torch.einsum("bcij,bnc->bnij", queries, latents)    # dot product (B, num_bins, H, W)
+        
+        # predictions_4x = (F.softmax(similarity, dim=1) * self.depth_values.repeat(B, 1, 1, 1)).sum(dim=1, keepdim=True)
+        predictions_4x = (F.softmax(similarity, dim=1) * depths[:, :, None, None]).sum(dim=1, keepdim=True)
 
         predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=False)
 
