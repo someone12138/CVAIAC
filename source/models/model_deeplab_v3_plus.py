@@ -14,12 +14,12 @@ class ModelDeepLabV3Plus(torch.nn.Module):
             cfg.model_encoder_name,
             pretrained=cfg.pretrained,
             zero_init_residual=True,
-            replace_stride_with_dilation=(False, False, True),
+            replace_stride_with_dilation=(False, True, True),
         )
 
         ch_out_encoder_bottleneck, ch_out_encoder_4x = get_encoder_channel_counts(cfg.model_encoder_name)
 
-        self.aspp = ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18)) # , rates=(6, 12, 18)
+        self.aspp = ASPP(ch_out_encoder_bottleneck, 256, rates=(12, 24, 36)) # , rates=(6, 12, 18) rates=(12, 24, 36)
 
         self.decoder = DecoderDeeplabV3p(256, ch_out_encoder_4x, ch_out)
 
@@ -39,7 +39,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
 
         predictions_4x, _ = self.decoder(features_tasks, features[4])
 
-        predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=False)
+        predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=True)
 
         out = {}
         offset = 0

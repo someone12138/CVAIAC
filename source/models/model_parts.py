@@ -70,7 +70,7 @@ class Encoder(torch.nn.Module):
                 name, BasicBlockWithDilation, _basic_block_layers[name], pretrained, progress, **encoder_kwargs
             )
 
-        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, False, True))
+        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, True, True))
         assert len(replace_stride_with_dilation) == 3
         if replace_stride_with_dilation[0]:
             model.layer2[0].conv2.padding = (2, 2)
@@ -152,10 +152,6 @@ class DecoderDeeplabV3p(torch.nn.Module):
         """
         # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
         #       tensors in the same order and of the same shape.
-        # features_4x = F.interpolate(
-        #     features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=False
-        # )
-        # predictions_4x = self.features_to_predictions(features_4x)
         x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
         x2 = self.conv1(features_skip_4x)
         features_4x = torch.cat((x1, x2), dim=1)
