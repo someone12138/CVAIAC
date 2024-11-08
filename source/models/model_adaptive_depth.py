@@ -4,6 +4,7 @@ import torch.nn.functional as F
 
 from source.models.model_parts import Encoder, get_encoder_channel_counts, DecoderDeeplabV3p, TransformerBlock, LatentsExtractor
 
+import pdb
 
 class ModelAdaptiveDepth(torch.nn.Module):
     def __init__(self, cfg, outputs_desc):
@@ -33,6 +34,7 @@ class ModelAdaptiveDepth(torch.nn.Module):
         self.latents_extractor = LatentsExtractor(num_latents=cfg.num_bins)
         self.transformer = nn.ModuleList([TransformerBlock(dim=256, num_heads=cfg.num_heads, expansion=cfg.expansion) for _ in range(cfg.num_transformer_layers)])
         self.depth_projection = nn.Linear(256, 1)
+        self.conv2 = nn.Conv2d(512, 256, kernel_size=3, padding=1, stride=1)
 
     def forward(self, x):
         B, _, H, W = x.shape
@@ -43,8 +45,12 @@ class ModelAdaptiveDepth(torch.nn.Module):
         lowest_scale = max(features.keys())
 
         features_lowest = features[lowest_scale]
+        # print(features_lowest.shape)
 
         features_4x, _ = self.decoder(features_lowest, features[4])
+        # print(features_4x.shape)
+
+        # pdb.set_trace()
 
         queries = self.conv3x3(features_4x)
 
@@ -59,7 +65,8 @@ class ModelAdaptiveDepth(torch.nn.Module):
         # determined by the specific input
 
         # 1. Latent Extract
-        latents = self.latents_extractor(features_4x)    # (B, num_bins, C)
+        features_lowest = self.conv2(features_lowest)
+        latents = self.latents_extractor(features_lowest)    # (B, num_bins, C)
 
         # 2. Transformer Blocks
         for layer in self.transformer:
