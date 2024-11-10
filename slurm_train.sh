@@ -46,7 +46,7 @@ python -m source.scripts.train \
   --name sbatch_multi \
   --model_name deeplabv3p \
   --optimizer adam \
-  --tasks depth semseg \
+  --tasks semseg depth \
   --optimizer_lr 0.0001 \
   --batch_size 16 \
   --num_epochs 1 \
@@ -55,8 +55,8 @@ python -m source.scripts.train \
   --batch_size_validation 16 \
   --optimizer_float_16 no \
   --pretrained True \
-  --loss_weight_depth 0.25 \
-  --loss_weight_semseg 0.75 \
+  --loss_weight_depth 0.5 \
+  --loss_weight_semseg 0.5 \
   --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
