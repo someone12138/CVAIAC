@@ -70,7 +70,7 @@ class Encoder(torch.nn.Module):
                 name, BasicBlockWithDilation, _basic_block_layers[name], pretrained, progress, **encoder_kwargs
             )
 
-        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, False, True))
+        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, True, True))
         assert len(replace_stride_with_dilation) == 3
         if replace_stride_with_dilation[0]:
             model.layer2[0].conv2.padding = (2, 2)
@@ -83,7 +83,6 @@ class Encoder(torch.nn.Module):
             model.layer4[0].conv2.dilation = (2, 2)
 
         for name, param in model.named_parameters():
-            print(name)
             if name.startswith("layer1") or name.startswith("layer2") or name.startswith("layer3"):
                 param.requires_grad = False
 
@@ -144,8 +143,8 @@ class DecoderDeeplabV3p(torch.nn.Module):
             torch.nn.BatchNorm2d(num_out_ch),
             torch.nn.ReLU(),
             torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
-            torch.nn.BatchNorm2d(num_out_ch),
-            torch.nn.ReLU(),
+            # torch.nn.BatchNorm2d(num_out_ch),
+            # torch.nn.ReLU(),
         )
         
 
@@ -193,7 +192,7 @@ class ImagePool(torch.nn.Module):
         # bilinearly  upsample feature to desired dimension x.shape:(_, _, h, w)
         upsampled = F.interpolate(feature, size=x.size()[2:], mode='bilinear', align_corners=True)
         return upsampled
-        
+
 
 class ASPP(torch.nn.Module):
     def __init__(self, in_channels, out_channels, rates=(3, 6, 9)):
@@ -232,6 +231,33 @@ class ASPP(torch.nn.Module):
 
         return out
 
+
+class segmHead(torch.nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super(segmHead, self).__init__()
+
+        self.conv_out = torch.nn.Sequential(
+            # torch.nn.Conv2d(in_channels, out_channels, 3, padding=1, bias=False),
+            torch.nn.BatchNorm2d(out_channels),
+            torch.nn.ReLU()
+            )
+
+    def forward(self, x):
+        out = self.conv_out(x)
+        return out
+    
+class depthHead(torch.nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super(depthHead, self).__init__()
+
+        self.conv_out = torch.nn.Sequential(
+            # torch.nn.Conv2d(in_channels, out_channels, 3, padding=1, bias=False),
+            torch.nn.ReLU()
+            )
+
+    def forward(self, x):
+        out = self.conv_out(x)
+        return out
 
 
 class MLP(torch.nn.Module):

@@ -39,7 +39,7 @@ class SILogLoss(torch.nn.Module):
 
         log_difference = torch.log(torch.clamp(groundtruth, min=self.eps)) - torch.log(torch.clamp(prediction, min=self.eps))
 
-        valid_pixel_mask = (groundtruth > self.eps).detach() # & (~torch.isnan(log_difference))
+        valid_pixel_mask = (groundtruth > self.eps).detach() & (~torch.isnan(log_difference))
 
         log_difference[~valid_pixel_mask] = 0.0
 
