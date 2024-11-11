@@ -3,6 +3,7 @@ from torch import nn
 import torch.nn.functional as F
 import torchvision.models.resnet as resnet
 
+import pdb
 
 class BasicBlockWithDilation(torch.nn.Module):
     """Workaround for prohibited dilation in BasicBlock in 0.4.0"""
@@ -137,9 +138,9 @@ class DecoderDeeplabV3p(torch.nn.Module):
             torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
             torch.nn.BatchNorm2d(num_out_ch),
             torch.nn.ReLU(),
-            torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
-            torch.nn.BatchNorm2d(num_out_ch),
-            torch.nn.ReLU(),
+            # torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
+            # torch.nn.BatchNorm2d(num_out_ch),
+            # torch.nn.ReLU(),
         )
         
 
@@ -157,7 +158,11 @@ class DecoderDeeplabV3p(torch.nn.Module):
         # )
         # predictions_4x = self.features_to_predictions(features_4x)
         x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
+        # print(f"x1 shape = {x1.shape}")
         x2 = self.conv1(features_skip_4x)
+        # print(f"x2 shape = {x2.shape}")
+        # pdb.set_trace()
+
         features_4x = torch.cat((x1, x2), dim=1)
         predictions_4x = self.conv2(features_4x)
 

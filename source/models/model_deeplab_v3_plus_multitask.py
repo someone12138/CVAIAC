@@ -32,6 +32,7 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
         })
 
 
+
     def forward(self, x):
         input_resolution = (x.shape[2], x.shape[3])
 
@@ -52,6 +53,7 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
             predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=True)
 
             if task == "depth":
+                predictions_1x = torch.nn.LayerNorm([self.outputs_desc['depth'], input_resolution[0], input_resolution[1]])
                 out[task] = predictions_1x.exp().clamp(0.1, 300.0)
             else:
                 out[task] = predictions_1x

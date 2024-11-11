@@ -3,6 +3,7 @@ import torch.nn.functional as F
 
 from source.models.model_parts import Encoder, get_encoder_channel_counts, ASPP, DecoderDeeplabV3p
 
+import pdb
 
 class ModelDeepLabV3Plus(torch.nn.Module):
     def __init__(self, cfg, outputs_desc):
@@ -47,7 +48,16 @@ class ModelDeepLabV3Plus(torch.nn.Module):
         for task, num_ch in self.outputs_desc.items():
             current_precition = predictions_1x[:, offset:offset+num_ch, :, :]
             # be sure that depth is > 0, you can use other operators than exp
-            out[task] = current_precition.exp().clamp(0.1, 300.0) if task == "depth" else current_precition
+            # out[task] = current_precition.exp().clamp(0.1, 300.0) if task == "depth" else current_precition
+
+            if task == "depth":
+                # pdb.set_trace()
+                # norm = torch.nn.LayerNorm([self.outputs_desc['depth'], input_resolution[0], input_resolution[1]])
+                # norm.to('cuda')
+                # normed_depth = norm(current_precition)
+                out[task] = current_precition.exp().clamp(0.1, 300.0)
+            else:
+                out[task] = current_precition
             offset += num_ch
 
         return out
