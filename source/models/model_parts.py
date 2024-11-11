@@ -71,7 +71,7 @@ class Encoder(torch.nn.Module):
                 name, BasicBlockWithDilation, _basic_block_layers[name], pretrained, progress, **encoder_kwargs
             )
 
-        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, False, True))
+        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, True, True))
         assert len(replace_stride_with_dilation) == 3
         if replace_stride_with_dilation[0]:
             model.layer2[0].conv2.padding = (2, 2)
@@ -82,6 +82,12 @@ class Encoder(torch.nn.Module):
         if replace_stride_with_dilation[2]:
             model.layer4[0].conv2.padding = (2, 2)
             model.layer4[0].conv2.dilation = (2, 2)
+
+        for name, param in model.named_parameters():
+            if name.startswith("layer1") or name.startswith("layer2"): # or name.startswith("layer3"):
+                print("now")
+                param.requires_grad = False
+
         return model
 
     def update_skip_dict(self, skips, x, sz_in):
@@ -138,7 +144,7 @@ class DecoderDeeplabV3p(torch.nn.Module):
             torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
             torch.nn.BatchNorm2d(num_out_ch),
             torch.nn.ReLU(),
-            # torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
+            torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
             # torch.nn.BatchNorm2d(num_out_ch),
             # torch.nn.ReLU(),
         )
@@ -153,10 +159,6 @@ class DecoderDeeplabV3p(torch.nn.Module):
         """
         # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
         #       tensors in the same order and of the same shape.
-        # features_4x = F.interpolate(
-        #     features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=False
-        # )
-        # predictions_4x = self.features_to_predictions(features_4x)
         x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
         # print(f"x1 shape = {x1.shape}")
         x2 = self.conv1(features_skip_4x)
@@ -196,7 +198,7 @@ class ImagePool(torch.nn.Module):
         # bilinearly  upsample feature to desired dimension x.shape:(_, _, h, w)
         upsampled = F.interpolate(feature, size=x.size()[2:], mode='bilinear', align_corners=True)
         return upsampled
-        
+
 
 class ASPP(torch.nn.Module):
     def __init__(self, in_channels, out_channels, rates=(3, 6, 9)):
@@ -235,6 +237,33 @@ class ASPP(torch.nn.Module):
 
         return out
 
+
+class segmHead(torch.nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super(segmHead, self).__init__()
+
+        self.conv_out = torch.nn.Sequential(
+            # torch.nn.Conv2d(in_channels, out_channels, 3, padding=1, bias=False),
+            torch.nn.BatchNorm2d(out_channels),
+            torch.nn.ReLU()
+            )
+
+    def forward(self, x):
+        out = self.conv_out(x)
+        return out
+    
+class depthHead(torch.nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super(depthHead, self).__init__()
+
+        self.conv_out = torch.nn.Sequential(
+            # torch.nn.Conv2d(in_channels, out_channels, 3, padding=1, bias=False),
+            torch.nn.ReLU()
+            )
+
+    def forward(self, x):
+        out = self.conv_out(x)
+        return out
 
 
 class MLP(torch.nn.Module):

@@ -96,7 +96,7 @@ def command_line_parser():
         choices=['deeplabv3p', 'deeplabv3p_multitask', 'adaptive_depth'],
         help='CNN architecture')
     parser.add_argument(
-        '--model_encoder_name', type=str, default='resnet18', choices=['resnet18', 'resnet34'],
+        '--model_encoder_name', type=str, default='resnet18', choices=['resnet18', 'resnet34', 'resnet101'],
         help='CNN architecture encoder')
     parser.add_argument(
         '--pretrained', type=str2bool, default=False, help='Use ImageNet pretrained weights')

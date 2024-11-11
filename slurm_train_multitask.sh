@@ -49,14 +49,15 @@ python -m source.scripts.train \
   --tasks depth semseg \
   --optimizer_lr 0.0001 \
   --batch_size 16 \
-  --num_epochs 10 \
+  --num_epochs 1 \
   --workers ${SLURM_CPUS_PER_TASK} \
   --workers_validation ${SLURM_CPUS_PER_TASK} \
   --batch_size_validation 16 \
   --optimizer_float_16 no \
   --pretrained True \
+  --loss_weight_depth 0.25 \
   --loss_weight_semseg 0.75 \
-  --loss_weight_depth 0.25
+  --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 
