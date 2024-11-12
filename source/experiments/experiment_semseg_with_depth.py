@@ -224,7 +224,7 @@ class ExperimentDepthSemseg(pl.LightningModule):
         return DataLoader(
             self.datasets[SPLIT_TRAIN],
             self.cfg.batch_size,
-            shuffle=True,
+            shuffle=False,
             num_workers=self.cfg.workers,
             pin_memory=True,
             drop_last=True,

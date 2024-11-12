@@ -14,6 +14,8 @@ from source.utils.rules import check_all_rules, pack_submission
 from source.utils.config import command_line_parser
 
 import pdb
+import random
+import numpy as np
 # from torch.utils.tensorboard import SummaryWriter
 # from torchsummary import summary
 
@@ -26,7 +28,6 @@ import pdb
 #         except Exception as e:
 #             print(f"Error in layer {i} ({layer.__class__.__name__}): {e}")
 #             break  # st
-
 
 def main():
     cfg = command_line_parser()
@@ -102,7 +103,7 @@ def main():
         precision=16 if cfg.optimizer_float_16 else 32,
         progress_bar_refresh_rate=100,
         log_every_n_steps=50,
-        # Uncomment the following options if you want to try out framework changes without training too long
+        # # Uncomment the following options if you want to try out framework changes without training too long
         # limit_train_batches=200,
         # limit_val_batches=10,
         # limit_test_batches=10,
@@ -123,6 +124,10 @@ def main():
 if __name__ == '__main__':
     seed = 123
     torch.manual_seed(seed)
-    # random.seed(seed)
-    # np.random.seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed) 
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    random.seed(seed)
+    np.random.seed(seed)
     main()
