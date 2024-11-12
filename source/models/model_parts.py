@@ -71,7 +71,7 @@ class Encoder(torch.nn.Module):
                 name, BasicBlockWithDilation, _basic_block_layers[name], pretrained, progress, **encoder_kwargs
             )
 
-        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, True, True))
+        replace_stride_with_dilation = encoder_kwargs.get('replace_stride_with_dilation', (False, False, True))
         assert len(replace_stride_with_dilation) == 3
         if replace_stride_with_dilation[0]:
             model.layer2[0].conv2.padding = (2, 2)
@@ -85,7 +85,6 @@ class Encoder(torch.nn.Module):
 
         for name, param in model.named_parameters():
             if name.startswith("layer1") or name.startswith("layer2"): # or name.startswith("layer3"):
-                print("now")
                 param.requires_grad = False
 
         return model

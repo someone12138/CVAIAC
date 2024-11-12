@@ -23,7 +23,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
 
         ch_out_encoder_bottleneck, ch_out_encoder_4x = get_encoder_channel_counts(cfg.model_encoder_name)
 
-        self.aspp = ASPP(ch_out_encoder_bottleneck, 256, rates=(12, 24, 36)) # , rates=(6, 12, 18) rates=(12, 24, 36)
+        self.aspp = ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18)) # , rates=(6, 12, 18) rates=(12, 24, 36)
 
         self.decoder = DecoderDeeplabV3p(256, ch_out_encoder_4x, ch_out)
 
@@ -48,43 +48,17 @@ class ModelDeepLabV3Plus(torch.nn.Module):
 
         predictions_4x, _ = self.decoder(features_tasks, features[4])
 
-        # # Initialize list to store task-specific predictions
-        # task_predictions = []
-
-        # offset = 0
-        # for task, num_ch in self.outputs_desc.items():
-        #     # Slice predictions for each task without in-place modification
-        #     task_pred = predictions_4x[:, offset:offset + num_ch, :, :]
-        #     if task == "depth":
-        #         task_pred = self.depth(task_pred)
-        #     else:
-        #         task_pred = self.segmentation(task_pred)
-
-        #     task_predictions.append(task_pred)
-        #     offset += num_ch
-
-        # # Concatenate predictions along the channel dimension to avoid in-place modification
-        # predictions_4x_combined = torch.cat(task_predictions, dim=1)
-
-        # predictions_1x = F.interpolate(predictions_4x_combined, size=input_resolution, mode='bilinear', align_corners=True)
-
         predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=True)
 
         out = {}
         offset = 0
-
-        # for task, num_ch in self.outputs_desc.items():
-        #     current_precition = predictions_1x[:, offset:offset+num_ch, :, :]
-            
-        #     out[task] = current_precition.exp2().clamp(0.1, 300.0) if task == "depth" else current_precition
-        #     offset += num_ch
 
         for task, num_ch in self.outputs_desc.items():
             current_prediction = predictions_1x[:, offset:offset+num_ch, :, :]
 
             if task == "depth":
                 current_prediction = self.depth(current_prediction)
-                out[task] = current_prediction.exp2().clamp(0.1, 300.0)
+                out[task] = current_prediction.exp().clamp(0.1, 300.0)
             else:
                 out[task] = self.segmentation(current_prediction)
             
