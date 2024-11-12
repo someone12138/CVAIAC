@@ -141,10 +141,10 @@ class DecoderDeeplabV3p(torch.nn.Module):
         )
 
         self.conv2 = torch.nn.Sequential(
-            torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
-            torch.nn.BatchNorm2d(num_out_ch),
+            torch.nn.Conv2d(bottleneck_ch + 48 , bottleneck_ch + 48, 3, padding=1, bias=False),
+            torch.nn.BatchNorm2d(bottleneck_ch + 48),
             torch.nn.ReLU(),
-            torch.nn.Conv2d(num_out_ch , num_out_ch, 3, padding=1, bias=False),
+            torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
             # torch.nn.BatchNorm2d(num_out_ch),
             # torch.nn.ReLU(),
         )

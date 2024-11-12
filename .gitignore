@@ -1,3 +1,4 @@
 **/__pycache__/
 wandb.key
 slurm-*.out
+infk_*.sh
