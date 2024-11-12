@@ -121,4 +121,8 @@ def main():
 
 
 if __name__ == '__main__':
+    seed = 123
+    torch.manual_seed(seed)
+    # random.seed(seed)
+    # np.random.seed(seed)
     main()

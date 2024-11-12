@@ -84,7 +84,7 @@ class Encoder(torch.nn.Module):
             model.layer4[0].conv2.dilation = (2, 2)
 
         for name, param in model.named_parameters():
-            if name.startswith("layer1") or name.startswith("layer2"): # or name.startswith("layer3"):
+            if name.startswith("layer1") or name.startswith("layer2") or name.startswith("layer3"):
                 param.requires_grad = False
 
         return model
