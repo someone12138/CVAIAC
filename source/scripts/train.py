@@ -14,8 +14,8 @@ from source.utils.rules import check_all_rules, pack_submission
 from source.utils.config import command_line_parser
 
 import pdb
-from torch.utils.tensorboard import SummaryWriter
-from torchsummary import summary
+# from torch.utils.tensorboard import SummaryWriter
+# from torchsummary import summary
 
 # def inspect_model_layers(model, input_tensor):
 #     x = input_tensor

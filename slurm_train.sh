@@ -6,7 +6,6 @@
 #SBATCH --cpus-per-task=4              
 #SBATCH --mem-per-cpu=2G
 #SBATCH --time=00-12:00:00 
-#SBATCH --account=dl
 
 # Go to the current folder
 SCRIPTDIR=$(scontrol show job "$SLURM_JOB_ID" | awk -F= '/Command=/{print $2}')
@@ -56,9 +55,9 @@ python -m source.scripts.train \
   --batch_size_validation 16 \
   --optimizer_float_16 no \
   --pretrained True \
-  --loss_weight_depth 0.2 \
-  --loss_weight_semseg 0.8 \
-  --model_encoder_name resnet101
+  --loss_weight_depth 0.5 \
+  --loss_weight_semseg 0.5 \
+  # --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 
