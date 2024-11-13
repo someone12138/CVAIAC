@@ -1,13 +1,16 @@
 import torch
 import torch.nn.functional as F
 
-from source.models.model_parts import Encoder, get_encoder_channel_counts, ASPP, DecoderDeeplabV3p
+from source.models.model_parts import Encoder, get_encoder_channel_counts, ASPP, DecoderDeeplabV3p, segmHead, depthHead
 
 
 class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
     def __init__(self, cfg, outputs_desc):
         super().__init__()
         self.outputs_desc = outputs_desc
+
+        ch_depth = outputs_desc["depth"]
+        ch_seg = outputs_desc["semseg"]
 
         self.encoder = Encoder(
             cfg.model_encoder_name,
@@ -31,6 +34,11 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
             "depth": DecoderDeeplabV3p(256, ch_out_encoder_4x, ch_out_depth)
         })
 
+        self.heads = torch.nn.ModuleDict({
+            "semseg": segmHead(ch_seg, ch_seg),
+            "depth": depthHead(ch_depth, ch_depth)
+        })
+
 
 
     def forward(self, x):
@@ -51,11 +59,11 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
             task_features = self.aspps[task](features_lowest)
             predictions_4x, _ = self.decoders[task](task_features, features[4])
             predictions_1x = F.interpolate(predictions_4x, size=input_resolution, mode='bilinear', align_corners=True)
+            predictions = self.heads[task](predictions_1x)
 
             if task == "depth":
-                predictions_1x = torch.nn.LayerNorm([self.outputs_desc['depth'], input_resolution[0], input_resolution[1]])
-                out[task] = predictions_1x.exp().clamp(0.1, 300.0)
+                out[task] = predictions.exp().clamp(0.1, 300.0)
             else:
-                out[task] = predictions_1x
+                out[task] = predictions
 
         return out
