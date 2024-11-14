@@ -67,6 +67,9 @@ class Encoder(torch.nn.Module):
             # special case due to prohibited dilation in the original BasicBlock
             pretrained = encoder_kwargs.pop('pretrained', False)
             progress = encoder_kwargs.pop('progress', True)
+
+            # pdb.set_trace()
+
             model = resnet._resnet(
                 name, BasicBlockWithDilation, _basic_block_layers[name], pretrained, progress, **encoder_kwargs
             )
@@ -330,7 +333,10 @@ class SelfAttention(torch.nn.Module):
         # to be consistent with the shapes of the query
         # Remember to rearrange the output tensor such that the output shape is B N C again
 
+        # x = self.norm(x.transpose(1,2)).transpose(1,2)
         x = self.norm(x)
+
+        # pdb.set_trace()
 
         # 1 projection
         q = self.query(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)

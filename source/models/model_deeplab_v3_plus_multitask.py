@@ -3,6 +3,7 @@ import torch.nn.functional as F
 
 from source.models.model_parts import Encoder, get_encoder_channel_counts, ASPP, DecoderDeeplabV3p, segmHead, depthHead
 
+import pdb
 
 class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
     def __init__(self, cfg, outputs_desc):
@@ -18,6 +19,8 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
             zero_init_residual=True,
             replace_stride_with_dilation=(False, False, True),
         )
+        
+        pdb.set_trace()
 
         ch_out_encoder_bottleneck, ch_out_encoder_4x = get_encoder_channel_counts(cfg.model_encoder_name)
 

@@ -1,7 +1,6 @@
 #!/bin/bash
-#SBATCH -A dl                  
-#SBATCH -G 1
-#SBATCH -t 01:20:00
+#SBATCH --time=00-12:00:00
+#SBATCH --account=dl
 
 
 # Go to the current folder
@@ -9,8 +8,9 @@ SCRIPTDIR=$(scontrol show job "$SLURM_JOB_ID" | awk -F= '/Command=/{print $2}')
 SCRIPTDIR=$(realpath "$SCRIPTDIR")
 cd $(dirname "$SCRIPTDIR")
 
+
 # Setup environment (adapt if necessary)
-source /srv/beegfs-benderdata/scratch/${USER}/data/conda/etc/profile.d/conda.sh
+source /home/lishuh/miniconda3/etc/profile.d/conda.sh
 conda activate py39
 
 # Add environ var

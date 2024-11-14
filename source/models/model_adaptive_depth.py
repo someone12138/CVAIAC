@@ -34,7 +34,8 @@ class ModelAdaptiveDepth(torch.nn.Module):
         self.latents_extractor = LatentsExtractor(num_latents=cfg.num_bins)
         self.transformer = nn.ModuleList([TransformerBlock(dim=256, num_heads=cfg.num_heads, expansion=cfg.expansion) for _ in range(cfg.num_transformer_layers)])
         self.depth_projection = nn.Linear(256, 1)
-        self.conv2 = nn.Conv2d(512, 256, kernel_size=3, padding=1, stride=1)
+        # pdb.set_trace()
+        self.conv2 = nn.Conv2d(ch_out_encoder_bottleneck, 256, kernel_size=3, padding=1, stride=1)
 
     def forward(self, x):
         B, _, H, W = x.shape
@@ -66,6 +67,7 @@ class ModelAdaptiveDepth(torch.nn.Module):
 
         # 1. Latent Extract
         features_lowest = self.conv2(features_lowest)
+        # pdb.set_trace()
         latents = self.latents_extractor(features_lowest)    # (B, num_bins, C)
 
         # 2. Transformer Blocks

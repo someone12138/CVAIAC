@@ -6,7 +6,7 @@ SCRIPTDIR=$(realpath "$SCRIPTDIR")
 cd $(dirname "$SCRIPTDIR")
 
 # Setup environment (adapt if necessary)
-source /srv/beegfs-benderdata/scratch/${USER}/data/conda/etc/profile.d/conda.sh
+source /home/lishuh/miniconda3/etc/profile.d/conda.sh
 conda activate py39
 
 # Add environ var
@@ -56,7 +56,7 @@ python -m source.scripts.train \
   --pretrained True \
   --loss_weight_depth 0.25 \
   --loss_weight_semseg 0.75 \
-  --model_encoder_name resnet101
+  # --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 
