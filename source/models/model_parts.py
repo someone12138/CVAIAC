@@ -83,10 +83,6 @@ class Encoder(torch.nn.Module):
             model.layer4[0].conv2.padding = (2, 2)
             model.layer4[0].conv2.dilation = (2, 2)
 
-        for name, param in model.named_parameters():
-            if name.startswith("layer1") or name.startswith("layer2") or name.startswith("layer3"):
-                param.requires_grad = False
-
         return model
 
     def update_skip_dict(self, skips, x, sz_in):
@@ -221,6 +217,7 @@ class ASPP(torch.nn.Module):
             torch.nn.Conv2d(out_channels * 5, out_channels, 1, bias=False),
             torch.nn.BatchNorm2d(out_channels),
             torch.nn.ReLU(),
+            torch.nn.Dropout(0.5)
             )
 
     def forward(self, x):
