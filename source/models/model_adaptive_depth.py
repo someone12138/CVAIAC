@@ -19,7 +19,7 @@ class ModelAdaptiveDepth(torch.nn.Module):
             replace_stride_with_dilation=(False, False, True),
         )
 
-        ch_out_encoder_bottleneck, ch_out_encoder_4x = get_encoder_channel_counts(cfg.model_encoder_name)
+        _, ch_out_encoder_4x, _, ch_out_encoder_bottleneck  = get_encoder_channel_counts(cfg.model_encoder_name)
 
         self.decoder = DecoderDeeplabV3p(ch_out_encoder_bottleneck, ch_out_encoder_4x, 256)
 

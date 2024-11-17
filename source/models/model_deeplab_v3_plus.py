@@ -11,7 +11,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
         self.outputs_desc = outputs_desc
         ch_out = sum(outputs_desc.values())
 
-        ch_depth = outputs_desc["depth"]
+        # ch_depth = outputs_desc["depth"]
         ch_seg = outputs_desc["semseg"]
 
         self.encoder = Encoder(
@@ -21,7 +21,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
             replace_stride_with_dilation=(False, False, True),
         )
 
-        ch_out_encoder_bottleneck, ch_out_encoder_4x = get_encoder_channel_counts(cfg.model_encoder_name)
+        _, ch_out_encoder_4x, _, ch_out_encoder_bottleneck = get_encoder_channel_counts(cfg.model_encoder_name)
 
         self.aspp = ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18)) # , rates=(6, 12, 18) rates=(12, 24, 36)
 
@@ -29,7 +29,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
 
         self.segmentation = segmHead(ch_seg, ch_seg)
         
-        self.depth = depthHead(ch_depth, ch_depth)
+        # self.depth = depthHead(ch_depth, ch_depth)
 
 
     def forward(self, x):

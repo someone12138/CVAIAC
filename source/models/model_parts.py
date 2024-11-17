@@ -3,8 +3,6 @@ from torch import nn
 import torch.nn.functional as F
 import torchvision.models.resnet as resnet
 
-import pdb
-
 class BasicBlockWithDilation(torch.nn.Module):
     """Workaround for prohibited dilation in BasicBlock in 0.4.0"""
     expansion = 1
@@ -43,12 +41,6 @@ _basic_block_layers = {
     'resnet34': (3, 4, 6, 3),
 }
 
-
-# def get_encoder_channel_counts(encoder_name):
-#     is_basic_block = encoder_name in _basic_block_layers
-#     ch_out_encoder_bottleneck = 512 if is_basic_block else 2048
-#     ch_out_encoder_4x = 64 if is_basic_block else 256
-#     return ch_out_encoder_bottleneck, ch_out_encoder_4x
 
 def get_encoder_channel_counts(encoder_name):
     is_basic_block = encoder_name in _basic_block_layers
@@ -140,45 +132,39 @@ class DecoderDeeplabV3p(torch.nn.Module):
     def __init__(self, bottleneck_ch, skip_4x_ch, num_out_ch):  # bottleneck: output of ASPP  skip:skip connection
         super(DecoderDeeplabV3p, self).__init__()
 
-#         # TODO: Implement a proper decoder with skip connections instead of the following
-#         # self.features_to_predictions = torch.nn.Conv2d(bottleneck_ch, num_out_ch, kernel_size=1, stride=1)
+        # TODO: Implement a proper decoder with skip connections instead of the following
+        # self.features_to_predictions = torch.nn.Conv2d(bottleneck_ch, num_out_ch, kernel_size=1, stride=1)
 
-#         self.conv1 = torch.nn.Sequential(
-#             torch.nn.Conv2d(skip_4x_ch, 48, 1, bias=False),
-#             torch.nn.BatchNorm2d(48),
-#             torch.nn.ReLU(),
-#         )
+        self.conv1 = torch.nn.Sequential(
+            torch.nn.Conv2d(skip_4x_ch, 48, 1, bias=False),
+            torch.nn.BatchNorm2d(48),
+            torch.nn.ReLU(),
+        )
 
-#         self.conv2 = torch.nn.Sequential(
-#             torch.nn.Conv2d(bottleneck_ch + 48 , bottleneck_ch + 48, 3, padding=1, bias=False),
-#             torch.nn.BatchNorm2d(bottleneck_ch + 48),
-#             torch.nn.ReLU(),
-#             torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
-#             # torch.nn.BatchNorm2d(num_out_ch),
-#             # torch.nn.ReLU(),
-#         )
+        self.conv2 = torch.nn.Sequential(
+            torch.nn.Conv2d(bottleneck_ch + 48 , bottleneck_ch + 48, 3, padding=1, bias=False),
+            torch.nn.BatchNorm2d(bottleneck_ch + 48),
+            torch.nn.ReLU(),
+            torch.nn.Conv2d(bottleneck_ch + 48 , num_out_ch, 3, padding=1, bias=False),
+        )
         
 
     def forward(self, features_bottleneck, features_skip_4x):
-#         """
-#         DeepLabV3+ style decoder
-#         :param features_bottleneck: bottleneck features of scale > 4
-#         :param features_skip_4x: features of encoder of scale == 4
-#         :return: features with 256 channels and the final tensor of predictions
-#         """
-#         # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
-#         #       tensors in the same order and of the same shape.
-#         x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
-#         # print(f"x1 shape = {x1.shape}")
-#         x2 = self.conv1(features_skip_4x)
-#         # print(f"x2 shape = {x2.shape}")
-#         # pdb.set_trace()
+        """
+        DeepLabV3+ style decoder
+        :param features_bottleneck: bottleneck features of scale > 4
+        :param features_skip_4x: features of encoder of scale == 4
+        :return: features with 256 channels and the final tensor of predictions
+        """
+        # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
+        #       tensors in the same order and of the same shape.
+        x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
+        x2 = self.conv1(features_skip_4x)
 
-#         features_4x = torch.cat((x1, x2), dim=1)
-#         predictions_4x = self.conv2(features_4x)
+        features_4x = torch.cat((x1, x2), dim=1)
+        predictions_4x = self.conv2(features_4x)
 
-        # return predictions_4x, features_4x
-        raise NotImplementedError
+        return predictions_4x, features_4x
 
     
 class UpSamplingBlock(nn.Module):
@@ -198,10 +184,6 @@ class UpSamplingBlock(nn.Module):
             nn.ReLU(inplace=True)
         )
 
-    # def forward(self, x1, x2):
-    #     x1 = self.up_sample(x1)
-    #     # Concatenate the skip connection
-    #     x = torch.cat([x1, x2], dim=1)
     def forward(self, x):
         x1 = self.up_sample(x)
         # Concatenate the skip connection
@@ -211,9 +193,6 @@ class UpSamplingBlock(nn.Module):
 class DecoderDeeplabV3pSkips2(torch.nn.Module):
     def __init__(self, bottleneck_ch, skip_2x_ch ,skip_4x_ch, num_out_ch):  # bottleneck: output of ASPP  skip:skip connection
         super(DecoderDeeplabV3pSkips2, self).__init__()
-
-        # TODO: Implement a proper decoder with skip connections instead of the following
-        # self.features_to_predictions = torch.nn.Conv2d(bottleneck_ch, num_out_ch, kernel_size=1, stride=1)
 
         self.conv1_4x = torch.nn.Sequential(
             torch.nn.Conv2d(skip_4x_ch, 48, 1, bias=False),
@@ -238,8 +217,6 @@ class DecoderDeeplabV3pSkips2(torch.nn.Module):
             torch.nn.BatchNorm2d(144),
             torch.nn.ReLU(),
             torch.nn.Conv2d(144 , num_out_ch, 3, padding=1, bias=False),
-            # torch.nn.BatchNorm2d(num_out_ch),
-            # torch.nn.ReLU(),
         )
 
         # self.upsample_bottle = UpSamplingBlock(48, 48)
@@ -254,21 +231,14 @@ class DecoderDeeplabV3pSkips2(torch.nn.Module):
         :param features_skip_4x: features of encoder of scale == 4
         :return: features with 256 channels and the final tensor of predictions
         """
-        # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
-        #       tensors in the same order and of the same shape.
 
-        # upsample bootle neck to 4x 
-        # x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
-        # print(f"x1 shape = {x1.shape}")
         x1 = self.conv1_bottleneck(features_bottleneck)
         x1 = F.interpolate(x1, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
         
 
         # change channels of 4x to 48
         x2 = self.conv1_4x(features_skip_4x)
-        # print(f"x2 shape = {x2.shape}")
-        # pdb.set_trace()
-
+  
         # concate at 4x
         features_4x = torch.cat((x1, x2), dim=1)
 
@@ -290,9 +260,6 @@ class DecoderDeeplabV3pSkips2(torch.nn.Module):
 class DecoderDeeplabV3pSkips3(torch.nn.Module):
     def __init__(self, bottleneck_ch, skip_2x_ch ,skip_4x_ch, skip_8x_ch, num_out_ch):  # bottleneck: output of ASPP  skip:skip connection
         super(DecoderDeeplabV3pSkips3, self).__init__()
-
-        # TODO: Implement a proper decoder with skip connections instead of the following
-        # self.features_to_predictions = torch.nn.Conv2d(bottleneck_ch, num_out_ch, kernel_size=1, stride=1)
 
         self.conv1_2x = torch.nn.Sequential(
             torch.nn.Conv2d(skip_2x_ch, 48, 1, bias=False),
@@ -323,11 +290,8 @@ class DecoderDeeplabV3pSkips3(torch.nn.Module):
             torch.nn.BatchNorm2d(144),
             torch.nn.ReLU(),
             torch.nn.Conv2d(144 , num_out_ch, 3, padding=1, bias=False),
-            # torch.nn.BatchNorm2d(num_out_ch),
-            # torch.nn.ReLU(),
         )
 
-        # self.upsample_bottle = UpSamplingBlock(48, 48)
         self.upsample8x = UpSamplingBlock(96, 48)
         self.upsample4x = UpSamplingBlock(96, 48)
         self.upsample2x = UpSamplingBlock(96, 48)
@@ -343,10 +307,7 @@ class DecoderDeeplabV3pSkips3(torch.nn.Module):
         # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
         #       tensors in the same order and of the same shape.
 
-        # upsample bootle neck to 4x 
-        # x1 = F.interpolate(features_bottleneck, size=features_skip_4x.shape[2:], mode='bilinear', align_corners=True)
-        # print(f"x1 shape = {x1.shape}")
-        # pdb.set_trace()
+        # upsample bootle neck to 8x 
         x1 = self.conv1_bottleneck(features_bottleneck)
         x1 = F.interpolate(x1, size=features_skip_8x.shape[2:], mode='bilinear', align_corners=True)
 
@@ -354,6 +315,7 @@ class DecoderDeeplabV3pSkips3(torch.nn.Module):
         x2 = self.conv1_8x(features_skip_8x)
         features_8x = torch.cat((x1, x2), dim = 1)
         
+        # upsample 8x to 4x
         features_4x = self.upsample8x(features_8x)
 
         # change channels of 4x to 48
@@ -476,118 +438,113 @@ class depthHead(torch.nn.Module):
 class MLP(torch.nn.Module):
     def __init__(self, dim, expansion):
         super().__init__()
-#         self.norm = nn.LayerNorm(dim)
-#         self.proj1 = nn.Linear(dim, int(dim * expansion))
-#         self.act = nn.GELU()
-#         self.proj2 = nn.Linear(int(dim * expansion), dim)
+        self.norm = nn.LayerNorm(dim)
+        self.proj1 = nn.Linear(dim, int(dim * expansion))
+        self.act = nn.GELU()
+        self.proj2 = nn.Linear(int(dim * expansion), dim)
 
     def forward(self, x):
-#         """
-#         MLP with pre-normalization with one hidden layer
-#         :param x: batched tokens with dimesion dim (B,N,C)
-#         :return: tensor (B,N,C)
-#         """
-#         x = self.norm(x)
-#         x = self.proj1(x)
-#         x = self.act(x)
-#         x = self.proj2(x)
+        """
+        MLP with pre-normalization with one hidden layer
+        :param x: batched tokens with dimesion dim (B,N,C)
+        :return: tensor (B,N,C)
+        """
+        x = self.norm(x)
+        x = self.proj1(x)
+        x = self.act(x)
+        x = self.proj2(x)
         return x
 
 
 class SelfAttention(torch.nn.Module):
     def __init__(self, dim, num_heads=4, dropout=0.0):
         super().__init__()
-#         self.num_heads = num_heads
-#         self.out = nn.Linear(dim, dim)
-#         self.temperature = 1.0
-#         self.dropout = nn.Dropout(dropout)
+        self.num_heads = num_heads
+        self.out = nn.Linear(dim, dim)
+        self.temperature = 1.0
+        self.dropout = nn.Dropout(dropout)
 
-#         # TODO: Implement self attention, you need a projection
-#         # and the normalization layer
+        # TODO: Implement self attention, you need a projection
+        # and the normalization layer
          
-#         # projection layer
-#         self.query = nn.Linear(dim, dim)  # (D, D), can modified to (D, C). D for input channels. C for common channels of attention layers
-#         self.key = nn.Linear(dim, dim)
-#         self.value = nn.Linear(dim, dim) 
+        # projection layer
+        self.query = nn.Linear(dim, dim)  # (D, D), can modified to (D, C). D for input channels. C for common channels of attention layers
+        self.key = nn.Linear(dim, dim)
+        self.value = nn.Linear(dim, dim) 
 
-#         # layernorm
-#         self.norm = nn.LayerNorm(dim)
+        # layernorm
+        self.norm = nn.LayerNorm(dim)
         
     def forward(self, x, pos_embed):
-#         """
-#         Pre-normalziation style self-attetion
-#         :param x: batched tokens with dimesion dim (B,N,C)
-#         :param pos_embed: batched positional with shape (B, N, C)
-#         :return: tensor processed with output shape same as input
-#         """
-#         B, N, C = x.shape
-#         H = self.num_heads
+        """
+        Pre-normalziation style self-attetion
+        :param x: batched tokens with dimesion dim (B,N,C)
+        :param pos_embed: batched positional with shape (B, N, C)
+        :return: tensor processed with output shape same as input
+        """
+        B, N, C = x.shape
+        H = self.num_heads
 
 
-#         # TODO: Implement self attention, you need:
-#         # 1. obtain query, key, value
-#         # 2. if positional embed is not none add to the query tensor
-#         # 3. compute the similairty between query and key (dot product)
-#         # 4. obtain the convex combination of the values based on softmax of similarity
-#         # Remember that the num_heads speciifc the number of indepdendt heads to unpack
-#         # the operation in. Namely 2 heads, means that the channels are unpacked into 
-#         # 2 independent: something.reshape(B, N, self.num_heads, C // self.num_heads)
-#         # and rearrange accordingly to perform the operation such that you work only with
-#         # N and self.dim // self.num_heads
-#         # Remember that also the positional embedding needs to follow a similar rearrangement
-#         # to be consistent with the shapes of the query
-#         # Remember to rearrange the output tensor such that the output shape is B N C again
+        # TODO: Implement self attention, you need:
+        # 1. obtain query, key, value
+        # 2. if positional embed is not none add to the query tensor
+        # 3. compute the similairty between query and key (dot product)
+        # 4. obtain the convex combination of the values based on softmax of similarity
+        # Remember that the num_heads speciifc the number of indepdendt heads to unpack
+        # the operation in. Namely 2 heads, means that the channels are unpacked into 
+        # 2 independent: something.reshape(B, N, self.num_heads, C // self.num_heads)
+        # and rearrange accordingly to perform the operation such that you work only with
+        # N and self.dim // self.num_heads
+        # Remember that also the positional embedding needs to follow a similar rearrangement
+        # to be consistent with the shapes of the query
+        # Remember to rearrange the output tensor such that the output shape is B N C again
 
-#         # x = self.norm(x.transpose(1,2)).transpose(1,2)
-#         x = self.norm(x)
+        x = self.norm(x)
 
-#         # pdb.set_trace()
+        # 1 projection
+        q = self.query(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
+        k = self.key(x).view(B, N, H, C // H).transpose(1, 2)    # (B, H, N, C // H)
+        v = self.value(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
 
-#         # 1 projection
-#         q = self.query(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
-#         k = self.key(x).view(B, N, H, C // H).transpose(1, 2)    # (B, H, N, C // H)
-#         v = self.value(x).view(B, N, H, C // H).transpose(1, 2)  # (B, H, N, C // H)
+        # 2 position embed
+        if pos_embed is not None:
+            q += pos_embed.view(B, N, H, C // H).transpose(1, 2)
 
-#         # 2 position embed
-#         if pos_embed is not None:
-#             q += pos_embed.view(B, N, H, C // H).transpose(1, 2)
+        # 3 compute similarity
+        attn = (q @ k.transpose(-2, -1)) / self.temperature  # scale product  (B, H, N, N)
+        attn = attn.softmax(dim=-1)
+        attn = self.dropout(attn)
 
-#         # 3 compute similarity
-#         attn = (q @ k.transpose(-2, -1)) / self.temperature  # scale product  (B, H, N, N)
-#         attn = attn.softmax(dim=-1)
-#         attn = self.dropout(attn)
-
-#         # 4 weighted sum
-#         out = (attn @ v).transpose(1, 2).contiguous().view(B, N, C)
-#         x = self.out(out)
-#         return x
-        raise NotImplementedError
+        # 4 weighted sum
+        out = (attn @ v).transpose(1, 2).contiguous().view(B, N, C)
+        x = self.out(out)
+        return x
 
 
 class TransformerBlock(torch.nn.Module):
     def __init__(self, dim, num_heads=4, expansion=4):
         super().__init__()
-#         self.num_heads = num_heads
-#         self.hidden_dim = dim
-#         self.mlp = MLP(dim, expansion=expansion)
-#         self.attn = SelfAttention(dim=dim, num_heads=num_heads)
+        self.num_heads = num_heads
+        self.hidden_dim = dim
+        self.mlp = MLP(dim, expansion=expansion)
+        self.attn = SelfAttention(dim=dim, num_heads=num_heads)
 
     def forward(self, x, pos_embed=None):
-#         x = self.attn(x, pos_embed) + x
-#         x = self.mlp(x) + x
+        x = self.attn(x, pos_embed) + x
+        x = self.mlp(x) + x
         return x
     
 
 class LatentsExtractor(torch.nn.Module):
     def __init__(self, num_latents: int = 256):
         super().__init__()
-#         edge = num_latents ** 0.5
-#         assert edge.is_integer(), "Remeber to give num_bins a number whose sqrt is still an integere, e.g., 256"
-#         self.edge = int(edge)
+        edge = num_latents ** 0.5
+        assert edge.is_integer(), "Remeber to give num_bins a number whose sqrt is still an integere, e.g., 256"
+        self.edge = int(edge)
     
     def forward(self, x):
-#         B, C = x.shape[:2]
-#         x_down = F.interpolate(x, size=(self.edge, self.edge), mode="bilinear", align_corners=False)
-#         x_down_flat = x_down.permute(0, 2, 3, 1).view(B, self.edge*self.edge, C)
-#         return x_down_flat
-        raise NotImplementedError
+        B, C = x.shape[:2]
+        x_down = F.interpolate(x, size=(self.edge, self.edge), mode="bilinear", align_corners=False)
+        x_down_flat = x_down.permute(0, 2, 3, 1).view(B, self.edge*self.edge, C)
+        return x_down_flat
