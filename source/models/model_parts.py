@@ -85,6 +85,11 @@ class Encoder(torch.nn.Module):
             model.layer4[0].conv2.padding = (2, 2)
             model.layer4[0].conv2.dilation = (2, 2)
 
+        # NOTE: Task5 Second Try. Comment 3 lines below.
+        for name, param in model.named_parameters():
+            if name.startswith("layer1") or name.startswith("layer2") or name.startswith("layer3"):
+                param.requires_grad = False
+
         return model
 
     def update_skip_dict(self, skips, x, sz_in):
@@ -300,8 +305,8 @@ class DecoderDeeplabV3pSkips3(torch.nn.Module):
         :param features_skip_4x: features of encoder of scale == 4
         :return: features with 256 channels and the final tensor of predictions
         """
-        # TODO: Implement a proper decoder with skip connections instead of the following; keep returned
-        #       tensors in the same order and of the same shape.
+        #  Implement a proper decoder with skip connections instead of the following; keep returned
+        #  tensors in the same order and of the same shape.
 
         # upsample bootle neck to 8x 
         x1 = self.conv1_bottleneck(features_bottleneck)
@@ -368,7 +373,7 @@ class ImagePool(torch.nn.Module):
 class ASPP(torch.nn.Module):
     def __init__(self, in_channels, out_channels, rates=(3, 6, 9)):
         super().__init__()
-        # NOTE: Implement ASPP properly instead of the following
+        # Implement ASPP properly instead of the following
         # self.conv_out = ASPPpart(in_channels, out_channels, kernel_size=1, stride=1, padding=0, dilation=1)
         self.conv_out = torch.nn.Sequential(
             torch.nn.Conv2d(in_channels, out_channels, 1, bias=False), 
@@ -387,11 +392,12 @@ class ASPP(torch.nn.Module):
             torch.nn.Conv2d(out_channels * 5, out_channels, 1, bias=False),
             torch.nn.BatchNorm2d(out_channels),
             torch.nn.ReLU(),
-            torch.nn.Dropout(0.5)
+            # NOTE: Task5 Second Try. Uncomment the line below.
+            # torch.nn.Dropout(0.5)
             )
 
     def forward(self, x):
-        # NOTE: Implement ASPP properly instead of the following
+        # Implement ASPP properly instead of the following
         x1 = self.conv_out(x)
         x2 = self.aspp_block1(x)
         x3 = self.aspp_block2(x)
