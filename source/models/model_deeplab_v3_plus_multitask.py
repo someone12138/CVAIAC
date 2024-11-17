@@ -17,7 +17,7 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
             cfg.model_encoder_name,
             pretrained=cfg.pretrained,
             zero_init_residual=True,
-            replace_stride_with_dilation=(False, False, True),
+            replace_stride_with_dilation=(False, True, True),
         )
         
         # pdb.set_trace()
@@ -29,8 +29,8 @@ class ModelDeepLabV3PlusMultiTask(torch.nn.Module):
         ch_out_semantics, ch_out_depth = outputs_desc['semseg'], outputs_desc['depth'] # should we import MOD_SEMSEG and MOD_DEPTH from source.datasets.definitions.py?
 
         self.aspps = torch.nn.ModuleDict({
-            "semseg": ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18)),
-            "depth": ASPP(ch_out_encoder_bottleneck, 256, rates=(6, 12, 18))
+            "semseg": ASPP(ch_out_encoder_bottleneck, 256, rates=(12, 24, 36)), # , rates=(6, 12, 18) rates=(12, 24, 36)
+            "depth": ASPP(ch_out_encoder_bottleneck, 256, rates=(12, 24, 36))
         })
 
         # self.decoders = torch.nn.ModuleDict({
