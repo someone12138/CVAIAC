@@ -45,7 +45,7 @@ python -m source.scripts.train \
   --tasks depth \
   --optimizer_lr 0.0001 \
   --batch_size 16 \
-  --num_epochs 10 \
+  --num_epochs 1 \
   --workers $(nproc) \
   --workers_validation $(nproc) \
   --batch_size_validation 16 \
@@ -53,7 +53,7 @@ python -m source.scripts.train \
   --pretrained True \
   --loss_weight_semseg 0.5 \
   --loss_weight_depth 0.5 \
-  --model_encoder_name resnet101
+  # --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 

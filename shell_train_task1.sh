@@ -48,7 +48,7 @@ python -m source.scripts.train \
   --pretrained True \
   --loss_weight_semseg 1.0 \
   --loss_weight_depth 0.0 \
-  --model_encoder_name resnet101
+  # --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 

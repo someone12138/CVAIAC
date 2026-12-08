@@ -8,6 +8,7 @@ cd $SCRIPT_DIR
 source /srv/beegfs-benderdata/scratch/${USER}/data/conda/etc/profile.d/conda.sh
 conda activate py39
 
+# Add environ var
 export DATA=/srv/beegfs-benderdata/scratch/ac_course/data/project_1/miniscapes.tar
 export TMPDIR=/scratch/${USER}
 export SAVEDIR=/srv/beegfs-benderdata/scratch/${USER}/data/ex1_submission
@@ -35,9 +36,9 @@ python -m source.scripts.train \
   --log_dir ${SAVEDIR} \
   --dataset_root ${TMPDIR}/miniscapes \
   --name Default \
-  --model_name deeplabv3p_multitask \
+  --model_name adaptive_depth \
   --optimizer adam \
-  --tasks depth semseg \
+  --tasks depth \
   --optimizer_lr 0.0001 \
   --batch_size 16 \
   --num_epochs 1 \
@@ -46,9 +47,9 @@ python -m source.scripts.train \
   --batch_size_validation 16 \
   --optimizer_float_16 no \
   --pretrained True \
-  --loss_weight_depth 0.25 \
-  --loss_weight_semseg 0.75 \
-  --model_encoder_name resnet101
+  --loss_weight_depth 0.5 \
+  --loss_weight_semseg 0.5 \
+  # --model_encoder_name resnet101
   # ... you can pass further arguments as specified in utils/config.py
   # DO NOT FORGET ADDING BACKSLASHES for additional flags (except the last one)
 

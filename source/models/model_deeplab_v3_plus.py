@@ -57,7 +57,7 @@ class ModelDeepLabV3Plus(torch.nn.Module):
             current_prediction = predictions_1x[:, offset:offset+num_ch, :, :]
 
             if task == "depth":
-                current_prediction = self.depth(current_prediction)
+                # current_prediction = self.depth(current_prediction)
                 out[task] = current_prediction.exp().clamp(0.1, 300.0)
             else:
                 out[task] = self.segmentation(current_prediction)
